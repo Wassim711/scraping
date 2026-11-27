@@ -1,0 +1,14 @@
+import {FileBlob, SpreadsheetFile} from '@oai/artifact-tool';
+import fs from 'node:fs/promises';
+const workbook = await SpreadsheetFile.importXlsx(await FileBlob.load('C:/Users/oxtek/Downloads/spacenet_cameras.xlsx'));
+const sheet = workbook.worksheets.getItem('Caméras de surveillance');
+const rows = sheet.getRange('A2:D150').values;
+const selected = rows.filter(row => /\b(?:jortan|imou)\b/i.test(String(row[1] || '')));
+if (!selected.length) throw new Error('No matching products found');
+const output = selected.concat(Array.from({length: rows.length-selected.length},()=>Array(4).fill('')));
+sheet.getRange('A2:D150').values = output;
+workbook.recalculate();
+const preview = await workbook.render({sheetName:'Caméras de surveillance',range:'A1:D5',scale:1});
+await fs.writeFile('.xlsx-repair-work/spacenet-brands-preview.png',new Uint8Array(await preview.arrayBuffer()));
+await (await SpreadsheetFile.exportXlsx(workbook)).save('outputs/01a1c101-0655-7dc3-aee2-4dacca3f1670/spacenet_cameras_jortan_imou.xlsx');
+console.log(`Kept ${selected.length} products.`);
